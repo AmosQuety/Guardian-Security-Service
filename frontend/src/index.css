@@ -1,0 +1,61 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 230 40% 4%;
+  --foreground: 210 40% 98%;
+  
+  --primary: 263 70% 50%;
+  --primary-foreground: 210 40% 98%;
+  
+  --secondary: 217 32% 17%;
+  --secondary-foreground: 210 40% 98%;
+  
+  --accent: 190 90% 50%;
+  --accent-foreground: 210 40% 98%;
+  
+  --muted: 217 32% 17%;
+  --muted-foreground: 215 20% 65%;
+  
+  --card: 230 40% 6%;
+  --card-foreground: 210 40% 98%;
+  
+  --border: 217 32% 20%;
+  --input: 217 32% 15%;
+  --ring: 263 70% 50%;
+  
+  --radius: 1rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-slate-950 text-foreground font-['Outfit',sans-serif] selection:bg-primary/30 selection:text-primary-foreground;
+  }
+}
+
+@layer components {
+  .glass {
+    @apply bg-white/[0.03] backdrop-blur-2xl border border-white/5;
+  }
+  
+  .glass-card {
+    @apply glass rounded-3xl shadow-2xl;
+  }
+  
+  .neon-border {
+    @apply border-primary/50 shadow-[0_0_15px_rgba(139,92,246,0.3)];
+  }
+  
+  .neon-text {
+    @apply text-primary drop-shadow-[0_0_8px_rgba(139,92,246,0.5)];
+  }
+
+  .btn-primary {
+    @apply bg-primary hover:bg-primary/90 text-white font-bold py-3 px-6 rounded-2xl shadow-[0_8px_20px_rgba(139,92,246,0.3)] hover:shadow-[0_8px_25px_rgba(139,92,246,0.5)] transition-all active:scale-[0.98];
+  }
+}

@@ -1,0 +1,54 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id            Int             @id @default(autoincrement())
+  username      String          @unique
+  passwordHash  String
+  usualCity     String?
+  usualCountry  String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  trustedDevices TrustedDevice[]
+  loginAttempts  LoginAttempt[]
+
+  @@index([username])
+}
+
+model TrustedDevice {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceHash String
+  firstSeen  DateTime @default(now())
+
+  @@index([userId])
+  @@index([deviceHash])
+}
+
+model LoginAttempt {
+  id              Int      @id @default(autoincrement())
+  userId          Int?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  ipAddress       String
+  attemptCity     String
+  attemptCountry  String
+  localHour       Int
+  deviceHash      String
+  wasTrustedDevice Boolean
+  trustScore      Int
+  actionTaken     String
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}
