@@ -9,7 +9,7 @@ export default function setup() {
   fs.mkdirSync(dir, { recursive: true });
   execSync('npx prisma migrate deploy', {
     cwd: path.resolve(__dirname, '..'),
-    env: { ...process.env, DATABASE_URL: 'file:./tests/.tmp/test.db' },
+    env: { ...process.env, DATABASE_URL: `file:${path.join(dir, 'test.db')}` },
     stdio: 'inherit',
   });
 }

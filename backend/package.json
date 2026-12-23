@@ -12,7 +12,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "create-admin": "ts-node-dev --transpile-only src/scripts/createAdmin.ts"
+    "create-admin": "tsc -p tsconfig.build.json && node dist/scripts/createAdmin.js"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.5.0",
