@@ -1,24 +1,22 @@
-export type AuthAction = 'ALLOW' | 'CHALLENGE' | 'BLOCK';
+import { AuthAction } from '../types';
 
-export const ACTIONS: Record<string, AuthAction> = {
+export type { AuthAction };
+
+export const ACTIONS = {
   ALLOW: 'ALLOW',
   CHALLENGE: 'CHALLENGE',
-  BLOCK: 'BLOCK'
-};
+  BLOCK: 'BLOCK',
+} as const satisfies Record<AuthAction, AuthAction>;
 
-const THRESHOLDS = {
+export const THRESHOLDS = {
   ALLOW: 80,
-  CHALLENGE: 40
+  CHALLENGE: 40,
 };
 
 export class PolicyEnforcer {
   static decide(score: number): AuthAction {
-    if (score >= THRESHOLDS.ALLOW) {
-      return ACTIONS.ALLOW;
-    } else if (score >= THRESHOLDS.CHALLENGE) {
-      return ACTIONS.CHALLENGE;
-    } else {
-      return ACTIONS.BLOCK;
-    }
+    if (score >= THRESHOLDS.ALLOW) return ACTIONS.ALLOW;
+    if (score >= THRESHOLDS.CHALLENGE) return ACTIONS.CHALLENGE;
+    return ACTIONS.BLOCK;
   }
 }

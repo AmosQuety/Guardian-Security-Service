@@ -1,11 +1,33 @@
 import express from 'express';
-import { authController } from '../controllers/AuthController';
-import { validate, registerSchema, loginSchema } from '../middleware/validation';
+import { AuthController } from '../controllers/AuthController';
+import { requireAdmin, requireAuth } from '../middleware/auth';
+import { asyncHandler } from '../middleware/errors';
+import {
+  loginSchema,
+  logsQuerySchema,
+  registerSchema,
+  validate,
+  validateQuery,
+  verifyChallengeSchema,
+} from '../middleware/validation';
 
-const router = express.Router();
+export const createAuthRouter = (controller: AuthController) => {
+  const router = express.Router();
 
-router.post('/register', validate(registerSchema), (req, res) => authController.register(req, res));
-router.post('/login', validate(loginSchema), (req, res) => authController.login(req, res));
-router.get('/logs', (req, res) => authController.getLogs(req, res));
+  router.get('/config', controller.getConfig);
 
-export default router;
+  router.post('/register', validate(registerSchema), asyncHandler(controller.register));
+  router.post('/login', validate(loginSchema), asyncHandler(controller.login));
+  router.post('/challenge/verify', validate(verifyChallengeSchema), asyncHandler(controller.verifyChallenge));
+
+  router.get('/me', asyncHandler(requireAuth), asyncHandler(controller.me));
+
+  // Audit log: admins only.
+  const adminOnly = [asyncHandler(requireAuth), requireAdmin];
+  router.get('/admin/logs', ...adminOnly, validateQuery(logsQuerySchema), asyncHandler(controller.getLogs));
+  router.get('/admin/stats', ...adminOnly, asyncHandler(controller.getStats));
+  // Old path kept for existing clients; same protection.
+  router.get('/logs', ...adminOnly, validateQuery(logsQuerySchema), asyncHandler(controller.getLogs));
+
+  return router;
+};
