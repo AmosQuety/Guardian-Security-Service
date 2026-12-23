@@ -138,6 +138,22 @@ describe('the MVP story', () => {
     expect(next.body.action).toBe('ALLOW');
   });
 
+  it('still learns a baseline when the location lookup is down at the first sign-in', async () => {
+    await register().expect(201);
+    const first = await login({ ip: '203.0.113.9' }).expect(200);
+    await verify(first.body.challengeId, first.body.demoCode).expect(200);
+
+    // Same device, lookup still down: trusted device carries it, with the moderate penalty.
+    const stillDown = await login({ ip: '203.0.113.9' }).expect(200);
+    expect(stillDown.body).toMatchObject({ action: 'CHALLENGE', score: 75 });
+
+    // Lookup back: allowed, and the location is learned.
+    const back = await login().expect(200);
+    expect(back.body).toMatchObject({ action: 'ALLOW', score: 100 });
+    const user = await prisma.user.findUniqueOrThrow({ where: { username: 'nabasa' } });
+    expect(user).toMatchObject({ usualCity: 'Kampala', usualCountry: 'UG' });
+  });
+
   it('treats an unknown location as a moderate risk, not a city mismatch', async () => {
     await establishBaseline();
     const res = await login({ ip: '203.0.113.9' }).expect(200);

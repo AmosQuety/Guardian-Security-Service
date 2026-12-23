@@ -13,7 +13,7 @@ function App() {
   const [view, setView] = useState<View>('auth');
 
   const tabs: { id: View; label: string }[] = [
-    { id: 'auth', label: isAuthenticated ? 'Account' : 'Sign in' },
+    { id: 'auth', label: isAuthenticated ? 'Account' : 'Access' },
     { id: 'admin', label: 'Audit' },
   ];
 

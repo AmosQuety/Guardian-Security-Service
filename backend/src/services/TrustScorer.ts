@@ -29,7 +29,10 @@ export class TrustScorer {
   static evaluate(baseline: Baseline, current: CurrentAttempt): TrustEvaluation {
     const signals: TrustSignal[] = [];
 
-    if (!baseline.usualCity || !baseline.usualCountry) {
+    const hasLocation = Boolean(baseline.usualCity && baseline.usualCountry);
+
+    // No baseline at all: nothing to compare against yet.
+    if (!hasLocation && baseline.trustedDevices.length === 0) {
       signals.push({
         code: 'NO_BASELINE',
         message: 'First sign-in: no usual location or trusted device yet',
@@ -44,6 +47,9 @@ export class TrustScorer {
         message: 'Location could not be determined from the IP address',
         penalty: SCORING_CONFIG.GEO_UNAVAILABLE_PENALTY,
       });
+    } else if (!hasLocation) {
+      // A trusted device exists but the location was never learned (the lookup
+      // was down when the baseline was set). It is learned on this sign-in.
     } else if (!sameText(current.country, baseline.usualCountry)) {
       signals.push({
         code: 'COUNTRY_MISMATCH',

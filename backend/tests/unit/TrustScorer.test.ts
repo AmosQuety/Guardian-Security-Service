@@ -34,6 +34,13 @@ describe('TrustScorer', () => {
     expect(PolicyEnforcer.decide(result.score)).toBe('CHALLENGE');
   });
 
+  it('still has a baseline when only the device was learned, and learns the location later', () => {
+    const noLocation = { usualCity: null, usualCountry: null };
+    expect(scoreOf({}, noLocation).score).toBe(100);
+    expect(scoreOf({ geoResolved: false }, noLocation).score).toBe(100 - SCORING_CONFIG.GEO_UNAVAILABLE_PENALTY);
+    expect(scoreOf({ deviceHash: OTHER_DEVICE }, noLocation).score).toBe(60);
+  });
+
   it('challenges a new device at the usual place', () => {
     const result = scoreOf({ deviceHash: OTHER_DEVICE });
     expect(result.score).toBe(60);

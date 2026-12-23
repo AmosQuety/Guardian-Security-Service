@@ -64,10 +64,10 @@ npm run dev                    # http://localhost:5173
 
 ### 3. Tests
 ```bash
-cd backend
-npm test
+cd backend && npm test     # unit + API tests
+cd frontend && npm test    # sign-in, verification and dashboard screens
 ```
-The tests build a throwaway SQLite database from the migrations and use a fixed table of IP addresses, so they run offline.
+The backend tests build a throwaway SQLite database from the migrations and use a fixed table of IP addresses, so they run offline. The frontend tests render the app in jsdom against a mocked API.
 
 ---
 
