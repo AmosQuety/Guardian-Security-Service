@@ -1,52 +1,58 @@
 import { prisma } from '../database/client';
-import { User } from '../types';
+import { UserRole } from '../types';
 
 export class UserRepository {
   async findByUsername(username: string) {
-    return prisma.user.findUnique({
-      where: { username },
-      include: {
-        trustedDevices: true
-      }
-    });
+    return prisma.user.findUnique({ where: { username } });
   }
 
-  async create(username: string, passwordHash: string) {
-    return prisma.user.create({
-      data: {
-        username,
-        passwordHash,
-      }
-    });
+  async findByEmail(email: string) {
+    return prisma.user.findUnique({ where: { email } });
   }
 
-  async updateBaseline(userId: number, city: string, country: string) {
+  async findById(id: number) {
+    return prisma.user.findUnique({ where: { id } });
+  }
+
+  async create(data: { username: string; email: string; passwordHash: string; role?: UserRole }) {
+    return prisma.user.create({ data });
+  }
+
+  async setRole(userId: number, role: UserRole) {
+    return prisma.user.update({ where: { id: userId }, data: { role } });
+  }
+
+  async setPasswordHash(userId: number, passwordHash: string) {
+    return prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+  }
+
+  /** Records a successful sign-in, and moves the usual location when one is given. */
+  async recordSuccessfulLogin(userId: number, location?: { city: string; country: string }) {
     return prisma.user.update({
       where: { id: userId },
       data: {
-        usualCity: city,
-        usualCountry: country
-      }
+        lastLoginAt: new Date(),
+        ...(location ? { usualCity: location.city, usualCountry: location.country } : {}),
+      },
     });
   }
 
   async getTrustedDevices(userId: number): Promise<string[]> {
     const devices = await prisma.trustedDevice.findMany({
       where: { userId },
-      select: { deviceHash: true }
+      select: { deviceHash: true },
     });
-    return devices.map(d => d.deviceHash);
+    return devices.map((device) => device.deviceHash);
   }
 
-  async addTrustedDevice(userId: number, deviceHash: string) {
-    return prisma.trustedDevice.create({
-      data: {
-        userId,
-        deviceHash
-      }
+  /** Adds the device, or refreshes lastSeen if it is already trusted. */
+  async trustDevice(userId: number, deviceHash: string) {
+    return prisma.trustedDevice.upsert({
+      where: { userId_deviceHash: { userId, deviceHash } },
+      create: { userId, deviceHash },
+      update: { lastSeen: new Date() },
     });
   }
 }
 
-// Export a singleton instance for now, but we'll move to DI
 export const userRepository = new UserRepository();

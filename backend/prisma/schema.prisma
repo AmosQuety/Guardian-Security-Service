@@ -1,5 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Prisma schema for Guardian Security Service.
+// Docs: https://pris.ly/d/prisma-schema
 
 generator client {
   provider = "prisma-client-js"
@@ -10,16 +10,22 @@ datasource db {
 }
 
 model User {
-  id            Int             @id @default(autoincrement())
-  username      String          @unique
-  passwordHash  String
-  usualCity     String?
-  usualCountry  String?
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  
+  id           Int       @id @default(autoincrement())
+  username     String    @unique
+  // Optional in the database so older rows stay valid; registration requires it.
+  email        String?   @unique
+  passwordHash String
+  // "USER" or "ADMIN". Only admins can read the audit log.
+  role         String    @default("USER")
+  usualCity    String?
+  usualCountry String?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
   trustedDevices TrustedDevice[]
   loginAttempts  LoginAttempt[]
+  challenges     Challenge[]
 
   @@index([username])
 }
@@ -30,25 +36,59 @@ model TrustedDevice {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   deviceHash String
   firstSeen  DateTime @default(now())
+  lastSeen   DateTime @default(now())
 
+  @@unique([userId, deviceHash])
   @@index([userId])
   @@index([deviceHash])
 }
 
 model LoginAttempt {
-  id              Int      @id @default(autoincrement())
-  userId          Int?
-  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  ipAddress       String
-  attemptCity     String
-  attemptCountry  String
-  localHour       Int
-  deviceHash      String
-  wasTrustedDevice Boolean
-  trustScore      Int
-  actionTaken     String
-  createdAt       DateTime @default(now())
+  id                Int      @id @default(autoincrement())
+  userId            Int?
+  user              User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  // The username that was typed, kept when it matched no account.
+  usernameAttempted String?
+  ipAddress         String
+  attemptCity       String
+  attemptCountry    String
+  localHour         Int
+  deviceHash        String
+  wasTrustedDevice  Boolean
+  trustScore        Int
+  // ALLOW, CHALLENGE, BLOCK, DENIED (wrong password) or LOCKED (too many failures)
+  actionTaken       String
+  // JSON array of the rules that fired, e.g. [{"code":"UNTRUSTED_DEVICE","penalty":40,...}]
+  signals           String   @default("[]")
+  // For CHALLENGE attempts: PENDING, VERIFIED, FAILED or EXPIRED
+  challengeStatus   String?
+  createdAt         DateTime @default(now())
+
+  challenge Challenge?
 
   @@index([userId])
   @@index([createdAt])
+  @@index([actionTaken])
+}
+
+model Challenge {
+  // Random id handed to the client; not guessable.
+  id             String    @id
+  userId         Int
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  loginAttemptId Int?      @unique
+  loginAttempt   LoginAttempt? @relation(fields: [loginAttemptId], references: [id], onDelete: SetNull)
+  deviceHash     String
+  city           String
+  country        String
+  geoResolved    Boolean
+  // SHA-256 of the one-time code; the code itself is never stored.
+  codeHash       String
+  attempts       Int       @default(0)
+  status         String    @default("PENDING")
+  expiresAt      DateTime
+  verifiedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId])
 }

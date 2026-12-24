@@ -1,21 +1,23 @@
+import logger from '../utils/logger';
+
 export class TimeService {
   /**
-   * Returns the current local hour (0-23) for a given timezone.
+   * Returns the local hour (0-23) in the given IANA timezone at the given moment.
+   * Falls back to the UTC hour for an unknown timezone.
    */
-  static getLocalHour(timezone: string): number {
+  static getLocalHour(timezone: string, now: Date = new Date()): number {
     try {
-      const options: Intl.DateTimeFormatOptions = {
+      const formatter = new Intl.DateTimeFormat('en-US', {
         timeZone: timezone,
         hour: 'numeric',
-        hour12: false
-      };
-      const formatter = new Intl.DateTimeFormat([], options);
-      const parts = formatter.formatToParts(new Date());
-      const hourPart = parts.find(part => part.type === 'hour');
-      return hourPart ? parseInt(hourPart.value, 10) : new Date().getUTCHours();
-    } catch (error: any) {
-      console.error('TimeService Error:', error.message);
-      return new Date().getUTCHours();
+        hourCycle: 'h23',
+      });
+      const hourPart = formatter.formatToParts(now).find((part) => part.type === 'hour');
+      const hour = hourPart ? parseInt(hourPart.value, 10) : NaN;
+      return Number.isNaN(hour) ? now.getUTCHours() : hour % 24;
+    } catch {
+      logger.warn(`TimeService: unknown timezone "${timezone}", using UTC`);
+      return now.getUTCHours();
     }
   }
 }

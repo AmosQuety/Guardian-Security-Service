@@ -1,31 +1,46 @@
 import express from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
-import authRoutes from './routes/auth';
+import { config as defaultConfig, AppConfig } from './config/env';
+import { AuthController } from './controllers/AuthController';
+import { errorHandler, notFoundHandler } from './middleware/errors';
 import { setupSecurity } from './middleware/security';
-import logger from './utils/logger';
+import { loginAttemptRepository } from './repositories/LoginAttemptRepository';
+import { userRepository } from './repositories/UserRepository';
+import { createAuthRouter } from './routes/auth';
+import { ChallengeService } from './services/ChallengeService';
+import { GeoProvider, IPLookupService } from './services/IPLookupService';
+import { ConsoleMailer, Mailer } from './services/Mailer';
 
-dotenv.config();
+export interface AppDeps {
+  config?: AppConfig;
+  geo?: GeoProvider;
+  mailer?: Mailer;
+  now?: () => Date;
+}
 
-const app = express();
-const PORT = process.env.PORT || 3000;
+/** Builds the Express app. Dependencies can be swapped, which is how the tests run offline. */
+export const createApp = (deps: AppDeps = {}) => {
+  const config = deps.config ?? defaultConfig;
+  const now = deps.now ?? (() => new Date());
 
-// Security Middleware
-setupSecurity(app);
+  const app = express();
+  setupSecurity(app, config);
+  app.use(express.json({ limit: '10kb' }));
 
-app.use(cors());
-app.use(express.json());
+  const controller = new AuthController({
+    config,
+    users: userRepository,
+    attempts: loginAttemptRepository,
+    challenges: new ChallengeService(config.challengeTtlMinutes, config.challengeMaxAttempts, now),
+    geo: deps.geo ?? new IPLookupService(config.ipInfoToken, config.ipLookupTimeoutMs),
+    mailer: deps.mailer ?? new ConsoleMailer(!config.isProduction),
+    now,
+  });
 
-// Routes
-app.use('/api', authRoutes);
+  app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+  app.use('/api', createAuthRouter(controller));
 
-app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
-// 404 Handler
-app.use((_req, res) => {
-  res.status(404).json({ error: 'Not Found' });
-});
-
-app.listen(PORT, () => {
-  logger.info(`Guardian Backend (Production Grade) running at http://localhost:${PORT}`);
-});
+  return app;
+};
